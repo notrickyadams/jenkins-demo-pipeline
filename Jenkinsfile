@@ -2,16 +2,15 @@ pipeline {
     agent any
 
     tools {
-        maven 'Maven3'   // Name must match a Maven install configured in
-                          // Manage Jenkins > Tools > Maven Installations
-        jdk 'JDK17'       // Same idea, under JDK Installations
+        maven 'Maven3'
+        jdk 'JDK17'
     }
 
     options {
-        timestamps()                          // prefix console log with timestamps
-        buildDiscarder(logRotator(numToKeepStr: '10'))  // don't keep unlimited history
-        timeout(time: 20, unit: 'MINUTES')     // fail the build if it hangs
-        disableConcurrentBuilds()              // avoid two builds racing on same workspace
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 20, unit: 'MINUTES')
+        disableConcurrentBuilds()
     }
 
     environment {
@@ -41,7 +40,6 @@ pipeline {
             }
             post {
                 always {
-                    // Publishes JUnit XML results so Jenkins shows pass/fail trends & graphs
                     junit '**/target/surefire-reports/*.xml'
                 }
             }
@@ -67,22 +65,28 @@ pipeline {
             }
         }
 
-        // --- Not active yet, but this is where deployment would plug in later ---
-        // stage('Deploy') {
-        //     steps {
-        //         echo 'Deploying application...'
-        //         // e.g. sh 'docker build -t myapp .' then push to a registry,
-        //         // or sh 'kubectl apply -f k8s/deployment.yaml'
-        //     }
-        // }
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker image...'
+                sh "docker build -t ${APP_NAME}:${env.BUILD_NUMBER} -t ${APP_NAME}:latest ."
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying container...'
+                sh "docker rm -f ${APP_NAME} || true"
+                sh "docker run -d --name ${APP_NAME} ${APP_NAME}:latest"
+            }
+        }
     }
 
     post {
         success {
-            echo "✅ Pipeline succeeded for ${APP_NAME} build #${env.BUILD_NUMBER}"
+            echo "Pipeline succeeded for ${APP_NAME} build #${env.BUILD_NUMBER}"
         }
         failure {
-            echo "❌ Pipeline failed for ${APP_NAME} build #${env.BUILD_NUMBER} — check the logs above"
+            echo "Pipeline failed for ${APP_NAME} build #${env.BUILD_NUMBER} — check the logs above"
         }
         always {
             echo "Pipeline finished with status: ${currentBuild.currentResult}"
