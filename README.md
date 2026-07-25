@@ -73,3 +73,4 @@ Also enable **GitHub hook trigger for GITScm polling** in the Jenkins job config
 - Split stages across `parallel {}` blocks to speed up the pipeline
 - Add Slack/email notifications in the `post {}` block
 # jenkins-demo-pipeline
+Testing webhook trigger
